@@ -1,0 +1,425 @@
+diff --git a/kernel/Makefile b/kernel/Makefile
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -13,7 +13,71 @@ $(info -- KDIR: $(KDIR))
+ $(info -- MDIR: $(MDIR))
+ 
+ # compliant to last upstream kernel change as of 4fa3fc726
+-CFLAGS_ksu.o += -DKSU_VERSION=32745
++# Base version = KernelSU official. Downstream versions are derived from it
++# with an offset, so bumping KSU_VERSION moves every manager together.
++# Change an individual *_OFFSET only if one fork needs a different bump.
++KSU_VERSION := 32751
++KSU_VERSION_TAG := v3.3.1
++KSU_VERSION_FULL := $(KSU_VERSION_TAG)-$(KSU_VERSION)
++
++KSU_KSUN_OFFSET := 670
++KSU_BKSU_OFFSET := 2575
++KSU_KAZESU_OFFSET := 2410
++KSU_FINASU_OFFSET := 550
++KSU_SUKISU_OFFSET := 2350
++
++# KernelSU-Next
++KSU_KSUN_VERSION := $(shell echo $$(($(KSU_VERSION) + $(KSU_KSUN_OFFSET))))
++KSU_KSUN_TAG := v3.4.2
++KSU_KSUN_VERSION_FULL := $(KSU_KSUN_TAG)-$(KSU_KSUN_VERSION)
++
++# BakaSU
++KSU_BKSU_VERSION := $(shell echo $$(($(KSU_VERSION) + $(KSU_BKSU_OFFSET))))
++KSU_BKSU_TAG := v4.2.0
++KSU_BKSU_VERSION_FULL := $(KSU_BKSU_TAG)-$(KSU_BKSU_VERSION)-backslashxx
++
++# KAZESU
++KSU_KAZESU_VERSION := $(shell echo $$(($(KSU_VERSION) + $(KSU_KAZESU_OFFSET))))
++KSU_KAZESU_TAG := v1.0.1
++KSU_KAZESU_VERSION_FULL := $(KSU_KAZESU_TAG)-$(KSU_KAZESU_VERSION)
++
++# FinaSU
++KSU_FINASU_VERSION := $(shell echo $$(($(KSU_VERSION) + $(KSU_FINASU_OFFSET))))
++KSU_FINASU_TAG := v1.8.5
++KSU_FINASU_VERSION_FULL := $(KSU_FINASU_TAG)-$(KSU_FINASU_VERSION)
++
++# SukiSU
++KSU_SUKISU_VERSION := $(shell echo $$(($(KSU_VERSION) + $(KSU_SUKISU_OFFSET))))
++KSU_SUKISU_TAG := v3.0.0
++KSU_SUKISU_VERSION_FULL := $(KSU_SUKISU_TAG)-$(KSU_SUKISU_VERSION)
++
++ccflags-y += -DKSU_VERSION=$(KSU_VERSION) -DKSU_VERSION_TAG=\"$(KSU_VERSION_TAG)\" \
++                -DKSU_VERSION_FULL=\"$(KSU_VERSION_FULL)\" \
++                -DKSU_KSUN_VERSION=$(KSU_KSUN_VERSION) -DKSU_KSUN_TAG=\"$(KSU_KSUN_TAG)\" \
++                -DKSU_KSUN_VERSION_FULL=\"$(KSU_KSUN_VERSION_FULL)\" \
++                -DKSU_BKSU_VERSION=$(KSU_BKSU_VERSION) -DKSU_BKSU_TAG=\"$(KSU_BKSU_TAG)\" \
++                -DKSU_BKSU_VERSION_FULL=\"$(KSU_BKSU_VERSION_FULL)\" \
++                -DKSU_KAZESU_VERSION=$(KSU_KAZESU_VERSION) -DKSU_KAZESU_TAG=\"$(KSU_KAZESU_TAG)\" \
++                -DKSU_KAZESU_VERSION_FULL=\"$(KSU_KAZESU_VERSION_FULL)\" \
++                -DKSU_FINASU_VERSION=$(KSU_FINASU_VERSION) -DKSU_FINASU_TAG=\"$(KSU_FINASU_TAG)\" \
++                -DKSU_FINASU_VERSION_FULL=\"$(KSU_FINASU_VERSION_FULL)\" \
++                -DKSU_SUKISU_VERSION=$(KSU_SUKISU_VERSION) -DKSU_SUKISU_TAG=\"$(KSU_SUKISU_TAG)\" \
++                -DKSU_SUKISU_VERSION_FULL=\"$(KSU_SUKISU_VERSION_FULL)\"
++
++$(info -- KernelSU tag: $(KSU_VERSION_TAG))
++$(info -- KernelSU version: $(KSU_VERSION))
++$(info -- KernelSU full version: $(KSU_VERSION_FULL))
++$(info -- KernelSU-Next tag: $(KSU_KSUN_TAG))
++$(info -- KernelSU-Next version: $(KSU_KSUN_VERSION))
++$(info -- KernelSU-Next full version: $(KSU_KSUN_VERSION_FULL))
++$(info -- BakaSU tag: $(KSU_BKSU_TAG))
++$(info -- BakaSU version: $(KSU_BKSU_VERSION))
++$(info -- KAZESU tag: $(KSU_KAZESU_TAG))
++$(info -- KAZESU version: $(KSU_KAZESU_VERSION))
++$(info -- FinaSU tag: $(KSU_FINASU_TAG))
++$(info -- FinaSU version: $(KSU_FINASU_VERSION))
++$(info -- SukiSU tag: $(KSU_SUKISU_TAG))
++$(info -- SukiSU version: $(KSU_SUKISU_VERSION))
+ 
+ KSU_PACKAGE_NAME := me.weishu.kernelsu
+ KSU_EXPECTED_SIZE := 0x033b
+diff --git a/kernel/include/ksu.h b/kernel/include/ksu.h
+--- a/kernel/include/ksu.h
++++ b/kernel/include/ksu.h
+@@ -2,6 +2,7 @@
+ #define __KSU_H_KSU
+ 
+ #define KERNEL_SU_VERSION KSU_VERSION
++#define KERNEL_SU_VERSION_TAG KSU_VERSION_TAG
+ 
+ struct cred* ksu_cred;
+ static bool ksu_late_loaded = false;
+diff --git a/kernel/include/uapi/supercall.h b/kernel/include/uapi/supercall.h
+--- a/kernel/include/uapi/supercall.h
++++ b/kernel/include/uapi/supercall.h
+@@ -131,6 +131,21 @@ struct ksu_manage_mark_cmd {
+ 	__u32 result; /* Output: for get operation - mark status or reg_count */
+ };
+ 
++struct ksu_get_version_tag_cmd {
++	char tag[32];
++};
++
++#define KSU_FULL_VERSION_STRING 255
++
++struct ksu_get_full_version_cmd {
++	char version_full[KSU_FULL_VERSION_STRING];
++};
++
++/* FinaSU uses a 64-byte command 29 variant */
++struct ksu_get_full_version_cmd_legacy {
++	char version_full[64];
++};
++
+ #define KSU_MARK_GET 1
+ #define KSU_MARK_MARK 2
+ #define KSU_MARK_UNMARK 3
+@@ -198,5 +213,10 @@ struct ksu_lookup_symbols_cmd {
+ #define KSU_IOCTL_GET_SULOG_FD			_IOW('K', 20, struct ksu_get_sulog_fd_cmd)
+ #define KSU_IOCTL_DISABLE_ESCAPE_TO_ROOT	_IO('K', 21)
+ #define KSU_IOCTL_LOOKUP_SYMBOLS		_IOW('K', 22, struct ksu_lookup_symbols_cmd)
++#define KSU_IOCTL_GET_VERSION_TAG _IOC(_IOC_READ, 'K', 99, 0)
++/* BakaSU/KazeSU/KernelSU-Next downstream ABI */
++#define KSU_IOCTL_GET_FULL_VERSION _IOC(_IOC_READ, 'K', 100, 0)
++/* FinaSU downstream ABI */
++#define KSU_IOCTL_GET_FULL_VERSION_FINASU _IOR('K', 29, struct ksu_get_full_version_cmd_legacy)
+ 
+ #endif
+diff --git a/kernel/manager/apk_sign.c b/kernel/manager/apk_sign.c
+--- a/kernel/manager/apk_sign.c
++++ b/kernel/manager/apk_sign.c
+@@ -317,47 +317,173 @@ int get_pkg_from_apk_dir_path(char *pkg, const char *path)
+ 	return 0;
+ }
+ 
+-bool is_manager_apk(char *path)
++static enum ksu_manager_type detected_manager = KSU_MANAGER_UNKNOWN;
++
++enum ksu_manager_type ksu_detect_manager_apk(char *path)
+ {
+ 	// dummy.keystore
+ 	if (check_v2_signature(path, 0x363, "4359c171f32543394cbc23ef908c4bb94cad7c8087002ba164c8230948c21549"))
+-		return true;
++		return KSU_MANAGER_XXSU;
+ 
+ 	// kernelsu official
+ 	if (check_v2_signature(path, EXPECTED_SIZE, EXPECTED_HASH))
+-		return true;
++		return KSU_MANAGER_XXSU;
+ 
+ 	// KOWX712/KernelSU
+ 	if (check_v2_signature(path, 0x375, "484fcba6e6c43b1fb09700633bf2fb4758f13cb0b2f4457b80d075084b26c588"))
+-		return true;
++		return KSU_MANAGER_XXSU;
+ 
+ 	// midori01/KernelSU
+ 	if (check_v2_signature(path, 0x0368, "b9ee6759de4794f954883458b722b97ae6527cb7709a051db9a2348c0eea1e42"))
+-		return true;
++		return KSU_MANAGER_XXSU;
+ 
+ 	// rifsxd/KernelSU-Next
+ 	if (check_v2_signature(path, 0x3e6, "79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7"))
+-		return true;
++		return KSU_MANAGER_KSUN;
+ 
+ 	// RapliVx/KernelSU (MamboSU)
+ 	if (check_v2_signature(path, 0x384, "a9462b8b98ea1ca7901b0cbdcebfaa35f0aa95e51b01d66e6b6d2c81b97746d8"))
+-		return true;
++		return KSU_MANAGER_XXSU;
+ 
+ 	// Baka-SU/BakaSU
+ 	if (check_v2_signature(path, 0x377, "d3469712b6214462764a1d8d3e5cbe1d6819a0b629791b9f4101867821f1df64"))
+-		return true;
++		return KSU_MANAGER_BKSU;
+ 
+ 	// LyraVoid/FinaSU
+ 	if (check_v2_signature(path, 0x2cc, "2d89b50aaf1db013c2b6738f973f48b62ea21a3a8d7216bfec3521065d448458"))
+-		return true;
++		return KSU_MANAGER_FINASU;
+ 
+ 	// KazeSU/KazeSU
+ 	if (check_v2_signature(path, 0x51c, "d91ed440459ff575f9bbdb0b294f8d679b1591a37538aafcf1d0073da5dbe968"))
+-		return true;
++		return KSU_MANAGER_KAZESU;
+ 
+ 	// SukiSU-Ultra/SukiSU-Nova
+ 	if (check_v2_signature(path, 0x35c, "947ae944f3de4ed4c21a7e4f7953ecf351bfa2b36239da37a34111ad29993eef"))
+-		return true;
++		return KSU_MANAGER_SUKISU;
++
++	return KSU_MANAGER_UNKNOWN;
++}
++
++#include "../include/ksu.h"
++
++#ifndef KSU_KSUN_VERSION
++#define KSU_KSUN_VERSION KSU_VERSION
++#endif
++#ifndef KSU_VERSION_FULL
++#define KSU_VERSION_FULL KSU_VERSION_TAG
++#endif
++#ifndef KSU_KSUN_TAG
++#define KSU_KSUN_TAG KSU_VERSION_TAG
++#endif
++#ifndef KSU_KSUN_VERSION_FULL
++#define KSU_KSUN_VERSION_FULL KSU_VERSION_FULL
++#endif
++#ifndef KSU_BKSU_VERSION
++#define KSU_BKSU_VERSION KSU_VERSION
++#endif
++#ifndef KSU_BKSU_TAG
++#define KSU_BKSU_TAG KSU_VERSION_TAG
++#endif
++#ifndef KSU_BKSU_VERSION_FULL
++#define KSU_BKSU_VERSION_FULL KSU_VERSION_FULL
++#endif
++#ifndef KSU_KAZESU_VERSION
++#define KSU_KAZESU_VERSION KSU_VERSION
++#endif
++#ifndef KSU_KAZESU_TAG
++#define KSU_KAZESU_TAG KSU_VERSION_TAG
++#endif
++#ifndef KSU_KAZESU_VERSION_FULL
++#define KSU_KAZESU_VERSION_FULL KSU_VERSION_FULL
++#endif
++#ifndef KSU_FINASU_VERSION
++#define KSU_FINASU_VERSION KSU_VERSION
++#endif
++#ifndef KSU_FINASU_TAG
++#define KSU_FINASU_TAG KSU_VERSION_TAG
++#endif
++#ifndef KSU_FINASU_VERSION_FULL
++#define KSU_FINASU_VERSION_FULL KSU_VERSION_FULL
++#endif
++#ifndef KSU_SUKISU_VERSION
++#define KSU_SUKISU_VERSION KSU_VERSION
++#endif
++#ifndef KSU_SUKISU_TAG
++#define KSU_SUKISU_TAG KSU_VERSION_TAG
++#endif
++#ifndef KSU_SUKISU_VERSION_FULL
++#define KSU_SUKISU_VERSION_FULL KSU_VERSION_FULL
++#endif
+ 
+-	return false;
++void ksu_set_manager_type(enum ksu_manager_type type)
++{
++	WRITE_ONCE(detected_manager, type);
++}
++
++u32 ksu_get_manager_version(void)
++{
++	switch (READ_ONCE(detected_manager)) {
++	case KSU_MANAGER_KSUN:
++		return KSU_KSUN_VERSION;
++	case KSU_MANAGER_BKSU:
++		return KSU_BKSU_VERSION;
++	case KSU_MANAGER_KAZESU:
++		return KSU_KAZESU_VERSION;
++	case KSU_MANAGER_FINASU:
++		return KSU_FINASU_VERSION;
++	case KSU_MANAGER_SUKISU:
++		return KSU_SUKISU_VERSION;
++	case KSU_MANAGER_XXSU:
++	default:
++		return KERNEL_SU_VERSION;
++	}
++}
++
++const char *ksu_get_manager_version_tag(void)
++{
++	switch (READ_ONCE(detected_manager)) {
++	case KSU_MANAGER_KSUN:
++		return KSU_KSUN_TAG;
++	case KSU_MANAGER_BKSU:
++		return KSU_BKSU_TAG;
++	case KSU_MANAGER_KAZESU:
++		return KSU_KAZESU_TAG;
++	case KSU_MANAGER_FINASU:
++		return KSU_FINASU_TAG;
++	case KSU_MANAGER_SUKISU:
++		return KSU_SUKISU_TAG;
++	case KSU_MANAGER_XXSU:
++	default:
++		return KERNEL_SU_VERSION_TAG;
++	}
++}
++
++const char *ksu_get_manager_version_full(void)
++{
++	switch (READ_ONCE(detected_manager)) {
++	case KSU_MANAGER_KSUN:
++		return KSU_KSUN_VERSION_FULL;
++	case KSU_MANAGER_BKSU:
++		return KSU_BKSU_VERSION_FULL;
++	case KSU_MANAGER_KAZESU:
++		return KSU_KAZESU_VERSION_FULL;
++	case KSU_MANAGER_FINASU:
++		return KSU_FINASU_VERSION_FULL;
++	case KSU_MANAGER_SUKISU:
++		return KSU_SUKISU_VERSION_FULL;
++	case KSU_MANAGER_XXSU:
++	default:
++		return KSU_VERSION_FULL;
++	}
++}
++
++bool is_manager_apk(char *path)
++{
++	enum ksu_manager_type type = ksu_detect_manager_apk(path);
++
++	if (type == KSU_MANAGER_UNKNOWN)
++		return false;
++
++	ksu_set_manager_type(type);
++	return true;
+ }
+diff --git a/kernel/manager/apk_sign.h b/kernel/manager/apk_sign.h
+--- a/kernel/manager/apk_sign.h
++++ b/kernel/manager/apk_sign.h
+@@ -1,7 +1,25 @@
+ #ifndef __KSU_H_APK_V2_SIGN
+ #define __KSU_H_APK_V2_SIGN
+ 
++#include <linux/types.h>
++#include <linux/compiler.h>
++
++enum ksu_manager_type {
++	KSU_MANAGER_UNKNOWN = 0,
++	KSU_MANAGER_KSUN,
++	KSU_MANAGER_BKSU,
++	KSU_MANAGER_KAZESU,
++	KSU_MANAGER_FINASU,
++	KSU_MANAGER_SUKISU,
++	KSU_MANAGER_XXSU,
++};
++
+ bool is_manager_apk(char *path);
++enum ksu_manager_type ksu_detect_manager_apk(char *path);
++void ksu_set_manager_type(enum ksu_manager_type type);
++u32 ksu_get_manager_version(void);
++const char *ksu_get_manager_version_tag(void);
++const char *ksu_get_manager_version_full(void);
+ int get_pkg_from_apk_dir_path(char *pkg, const char *path);
+ 
+ #endif
+diff --git a/kernel/runtime/boot_event.c b/kernel/runtime/boot_event.c
+--- a/kernel/runtime/boot_event.c
++++ b/kernel/runtime/boot_event.c
+@@ -53,7 +53,8 @@ void on_boot_completed(void)
+ {
+ 	ksu_boot_completed = true;
+ 	pr_info("on_boot_completed!\n");
+-	track_throne(true);
++	// Full scan on boot so the manager is crowned before its first query.
++	track_throne(false);
+ #ifdef CONFIG_KSU_HOSTSREDIRECT
+ 	ksu_hostsredirect_init();
+ #endif
+diff --git a/kernel/supercall/dispatch.c b/kernel/supercall/dispatch.c
+--- a/kernel/supercall/dispatch.c
++++ b/kernel/supercall/dispatch.c
+@@ -1,3 +1,5 @@
++#include "../manager/apk_sign.h"
++
+ static int do_grant_root(void __user *arg)
+ {
+ 	int ret;
+@@ -17,7 +19,7 @@ static int do_grant_root(void __user *arg)
+ 
+ static int do_get_info(void __user *arg)
+ {
+-	struct ksu_get_info_cmd cmd = { .version = KERNEL_SU_VERSION, .flags = 0 };
++	struct ksu_get_info_cmd cmd = { .version = ksu_get_manager_version(), .flags = 0 };
+ 
+ #ifdef MODULE
+ 	cmd.flags |= KSU_GET_INFO_FLAG_LKM;
+@@ -51,7 +53,7 @@ static int do_get_info(void __user *arg)
+ 
+ static int do_get_info_legacy(void __user *arg)
+ {
+-	struct ksu_get_info_legacy_cmd cmd = { .version = KERNEL_SU_VERSION, .flags = 0 };
++	struct ksu_get_info_legacy_cmd cmd = { .version = ksu_get_manager_version(), .flags = 0 };
+ 
+ 	if (is_manager()) {
+ 		cmd.flags |= KSU_GET_INFO_FLAG_MANAGER;
+@@ -474,6 +476,33 @@ static int do_manage_mark(void __user *arg)
+ 	return 0;
+ }
+ 
++static int do_get_version_tag(void __user *arg)
++{
++	struct ksu_get_version_tag_cmd cmd = { 0 };
++
++	strscpy(cmd.tag, ksu_get_manager_version_tag(), sizeof(cmd.tag));
++
++	return ksu_copy_to_user(arg, &cmd, sizeof(cmd), "get_version_tag");
++}
++
++static int do_get_full_version(void __user *arg)
++{
++	struct ksu_get_full_version_cmd cmd = { 0 };
++
++	strscpy(cmd.version_full, ksu_get_manager_version_full(), sizeof(cmd.version_full));
++
++	return ksu_copy_to_user(arg, &cmd, sizeof(cmd), "get_full_version");
++}
++
++static int do_get_full_version_finasu(void __user *arg)
++{
++	struct ksu_get_full_version_cmd_legacy cmd = { 0 };
++
++	strscpy(cmd.version_full, ksu_get_manager_version_full(), sizeof(cmd.version_full));
++
++	return ksu_copy_to_user(arg, &cmd, sizeof(cmd), "get_full_version_finasu");
++}
++
+ static int do_nuke_ext4_sysfs(void __user *arg)
+ {
+ 	struct ksu_nuke_ext4_sysfs_cmd cmd;
+@@ -817,6 +846,9 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
+ 	{ .cmd = KSU_IOCTL_GET_SULOG_FD, .name = "GET_SULOG_FD", .handler = do_get_sulog_fd, .perm_check = only_root },
+ 	{ .cmd = KSU_IOCTL_DISABLE_ESCAPE_TO_ROOT, .name = "DISABLE_ESCAPE_TO_ROOT", .handler = do_disable_escape_to_root, .perm_check = only_root, .allow_su_session = true },
+ 	{ .cmd = KSU_IOCTL_LOOKUP_SYMBOLS, .name = "LOOKUP_SYMBOLS", .handler = do_lookup_symbols, .perm_check = only_root },
++	{ .cmd = KSU_IOCTL_GET_VERSION_TAG, .name = "GET_VERSION_TAG", .handler = do_get_version_tag, .perm_check = manager_or_root },
++	{ .cmd = KSU_IOCTL_GET_FULL_VERSION, .name = "GET_FULL_VERSION", .handler = do_get_full_version, .perm_check = always_allow },
++	{ .cmd = KSU_IOCTL_GET_FULL_VERSION_FINASU, .name = "GET_FULL_VERSION_FINASU", .handler = do_get_full_version_finasu, .perm_check = always_allow },
+ 	{ .cmd = 0, .name = NULL, .handler = NULL, .perm_check = NULL } // Sentinel
+ };
+ 
