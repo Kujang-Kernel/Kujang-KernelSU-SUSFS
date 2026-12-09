@@ -22,12 +22,14 @@ Angka ini sengaja "di depan" rilis FinaSU terbaru (v1.8.4 / 33261) supaya update
 Offset manager lain tetap: KSUN 670, BKSU 2575, KAZESU 2410, SUKISU 2350.
 
 ## Branch tracking (mirror upstream, read-only)
-- `track/tiann` — `tiann/KernelSU@main`, folder `kernel/`
-- `track/finafu` — `LyraVoid/FinaSU@main`, folder `kernel/`
-- `track/susfs` — `simonpunk/susfs4ksu@kernel-4.14`, folder `kernel_patches/`
+- `track/tiann` — `tiann/KernelSU@main` (`fcd6978bf`), 157 file
+- `track/finafu` — `LyraVoid/FinaSU@main` (`28e15fd48`), 172 file
+- `track/susfs` — `simonpunk/susfs4ksu@kernel-4.14`, 5 file + 2 patch
+
+Mirror disimpan di path yang **sama** dengan `main` (`kernelsu/`, `susfs/`, `patches/`) supaya bisa di-`git diff` langsung.
 
 ## Alur update
-1. `git diff track/tiann..main -- kernelsu/` (dan `track/finafu`, `track/susfs`) — lihat cuma yang berubah.
+1. `git fetch --all && git diff track/tiann..main -- kernelsu/` (dan `track/finafu`, `track/susfs`) — lihat cuma yang berubah.
 2. Port manual perubahan yang relevan ke `kernelsu/` / `susfs/` di `main`.
 3. Compile test: terapkan isi repo ini ke branch uji kernel Kujang, jalankan workflow build.
 4. Setelah lolos, propagate ke branch kernel aktif.
