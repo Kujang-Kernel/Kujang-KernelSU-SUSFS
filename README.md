@@ -12,23 +12,13 @@ Ini **bukan** repo kernel — isinya driver, patch, dan mirror upstream untuk ke
 | `patches/` | 4 patch glue dari fork `manipvlator/KernelSU` (repo aslinya 404) |
 | `README.md` | ini |
 
-## Reporting versi (pin, tidak mengikuti rilis otomatis)
-
-```
-KSU_VERSION       := 32747
-KSU_VERSION_TAG   := v3.3.1
-KSU_FINASU_TAG    := v2.4.0
-KSU_FINASU_OFFSET := 700        # 32747 + 700 = 33447
-```
-
-Reporting = **`v2.4.0-33447`**, sengaja "di depan" rilis FinaSU terbaru (`v2.0.0 / 33378`, 10 Des 2026) supaya update APK bisa diabaikan sementara.
-Offset manager lain tetap: KSUN 670, BKSU 2575, KAZESU 2410, SUKISU 2350.
+Angka reporting FinaSU sengaja **dipin** dan tidak dipublikasikan di sini.
 
 ## Branch tracking (mirror upstream, read-only)
 
 | Branch | Sumber | Catatan |
 | --- | --- | --- |
-| `track/tiann` | `tiann/KernelSU` @ `fcd6978bf` | 157 file; HEAD upstream sudah `dc37f2cf4` tapi **manager-only**, `kernel/` tidak berubah |
+| `track/tiann` | `tiann/KernelSU` @ `fcd6978bf` | 157 file; HEAD upstream lebih baru tapi **manager-only**, `kernel/` tidak berubah |
 | `track/finafu` | `LyraVoid/FinaSU` @ `28e15fd48` | 172 file |
 | `track/susfs` | `simonpunk/susfs4ksu@kernel-4.14` | 5 file + 2 patch |
 
@@ -47,3 +37,8 @@ Mirror disimpan di path yang sama dengan `main` (`kernelsu/`, `susfs/`, `patches
 - Script manual di perangkat (`kujang-finasu-update.sh`, `kujang-ksu-update.sh`, `kujang-driver-update.sh`) **tidak diubah**, tetap jalan offline.
 - Upload SourceForge **manual** — tidak ada auto-upload di repo ini.
 - Port GKI 6.1 ada di repo terpisah: `Kujang-Kernel/Kujang-6.1`.
+
+## Credits
+
+- **@MasMasBertelur** — kontribusi & dukungan
+- **@slipzsix** — kontribusi & dukungan
