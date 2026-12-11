@@ -15,10 +15,10 @@ Repo ini **bukan** kernel repo — isinya hanya driver + patch + mirror upstream
 ## Reporting versi (fix, jangan ikut rilis otomatis)
 ```
 KSU_VERSION      := 32747
-KSU_FINASU_TAG   := v2.0.0
+KSU_FINASU_TAG   := v2.4.0
 KSU_FINASU_OFFSET:= 550        # 32747 + 550 = 33297
 ```
-Angka ini sengaja "di depan" rilis FinaSU terbaru (v1.8.4 / 33261) supaya update APK bisa diabaikan sementara.
+Angka ini sengaja "di depan" rilis FinaSU terbaru (v2.0.0 / 33378, 10 Des 2026) supaya update APK bisa diabaikan sementara.
 Offset manager lain tetap: KSUN 670, BKSU 2575, KAZESU 2410, SUKISU 2350.
 
 ## Branch tracking (mirror upstream, read-only)
